@@ -247,3 +247,26 @@ class TestMonitoring(TestCase):
 
         call_command("consistency_model_monitoring")
         self.assertUnresolvedFails([])
+
+    def test_deleted_object_resolves_fail(self):
+        obj1 = Store.objects.get(name="tools")
+        obj1.total_items = -10
+        obj1.save()
+        obj2 = Store.objects.get(name="blocks")
+        obj2.total_items = -15
+        obj2.save()
+
+        call_command("consistency_model_monitoring")
+        self.assertUnresolvedFails(
+            [
+                ("subapp.Store.validate_total_items", obj1.pk),
+                ("subapp.Store.validate_total_items", obj2.pk),
+            ]
+        )
+
+        obj1.delete()
+        obj2.total_items = 5
+        obj2.save()
+
+        call_command("consistency_model_monitoring")
+        self.assertUnresolvedFails([])

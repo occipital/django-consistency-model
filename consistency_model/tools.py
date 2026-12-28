@@ -376,6 +376,11 @@ def monitoring_iteration(validators=None, exclude_validators=None) -> None:
         if fail.id in fail_ids:
             continue
 
+        if fail.content_object is None:
+            # the object was deleted, there is nothing left to check
+            fail.resolve()
+            continue
+
         func_validators = gen_validators_by_func(fail.validator_name)
         for validator_name, obj, message in gen_consistency_errors(
             func_validators, objects=[fail.content_object]
